@@ -38,13 +38,13 @@ for (const s of scenes) {
 /* ---- long names or a small phone: shrink the words a little, then the picture, until both fit ---- */
 function fit() {
   for (const s of scenes) {
-    const t = s.querySelector(".tx"), w = s.querySelector(".who,.fr"), H = s.clientHeight, end = () => { const e = t.lastElementChild; return t.offsetTop + e.offsetTop + e.offsetHeight; };
+    const t = s.querySelector(".tx"), w = s.querySelector(".who,.jh"), H = s.clientHeight, free = w && +getComputedStyle(w).getPropertyValue("--free") || 0, head = () => w.offsetTop + w.offsetHeight * free, end = () => { const e = t.lastElementChild; return t.offsetTop + e.offsetTop + e.offsetHeight; };
     const words = [...t.querySelectorAll(".wd")], room = t.clientWidth - 2 * parseFloat(getComputedStyle(t).paddingLeft);
     let f = 1;
     s.style.removeProperty("--f"); s.style.removeProperty("--p");
-    const over = () => words.some(w => w.offsetWidth > room * 1.04) || end() > (w ? w.offsetTop + w.offsetHeight * .04 : H * .86);
+    const over = () => words.some(w => w.offsetWidth > room * 1.04) || end() > (w ? head() + w.offsetHeight * .04 * (1 - free) : H * .86);
     while (over() && f > .8) s.style.setProperty("--f", f -= .04);
-    if (w && end() > w.offsetTop) s.style.setProperty("--p", Math.max(.5, (H - end()) / (H - w.offsetTop)));
+    if (w && end() > head()) s.style.setProperty("--p", Math.max(.5, (H - end()) / (H - head())));
     while (over() && f > .6) s.style.setProperty("--f", f -= .04);
   }
   measure();
@@ -71,7 +71,7 @@ function measure() {
       const c = getComputedStyle(e), [ox, oy] = c.transformOrigin.split(" ").map(parseFloat), w = e.offsetWidth, h = e.offsetHeight, x = e.offsetLeft - (e.matches(".who, .jh") ? w / 2 : 0), y = e.offsetTop;
       const top = y < H * .05, low = y + h > H * .9, full = e.matches(".wall") ? w * e.naturalHeight / e.naturalWidth : h; // the wall may be cropped at the sides, like object-fit: cover
       return { e, w, h, order: +c.zIndex || 0, name: e.matches(".glow") ? "glow" : (e.src || "").split("/").pop(), z: +c.getPropertyValue("--z") || 1, ox: x + ox, oy: y + oy, mx: w / 2 - ox, my: h / 2 - oy, cy, cy0: low ? Math.max(H, y + h) : top ? 0 : cy,
-        min: top && low ? 1 : w > W ? .95 : 0, flip: e.matches(".r:not(.pea, .la, .ur, .sm)") ? -1 : 1, u: full < h ? full / h : 1, lamp: e.matches(".la"),
+        min: top && low ? 1 : w > W ? .95 : 0, flip: e.matches(".r:not(.pea, .la, .ur, .sm), .pea.l") ? -1 : 1, u: full < h ? full / h : 1, lamp: e.matches(".la"),
         fade: e.matches(".tx") ? 2 : e.matches(".who, .jh, .glow, .far") ? 1 : 0, dim: e.matches(".far") ? .34 : 1, sway: SWAY.find(q => e.matches(q[0])) };
     }).sort((p, q) => p.order - q.order);
   });
@@ -97,7 +97,7 @@ function render() {
   });
   if (gl) for (const [i, e, cam] of draw.reverse()) { // the farther scene first
     const all = 1 - ease(.84, 1, e), W = stage.clientWidth, H = stage.clientHeight;
-    quad("bg" + (i === 3 ? 1 : i === 5 ? 2 : 0), W / 2, H / 2, W, H, 0, 1 - ease(.2, .5, e));
+    quad("bg" + (i === 4 ? 1 : i === 6 ? 2 : 0), W / 2, H / 2, W, H, 0, 1 - ease(.2, .5, e));
     for (const l of layers[i]) {
       if (l.fade === 2) continue;
       const room = l.z - cam, k = room < .12 ? 9 : Math.max(l.min, l.z / room), al = all * l.dim * (l.fade ? 1 - ease(.06, .36, e) : 1 - ease(2.6, 5, k)), [, by, T, late] = l.sway || [0, 0, 1, 0];
